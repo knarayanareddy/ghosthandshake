@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
   <title>GHOST HANDSHAKE</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,600&display=swap" rel="stylesheet" />
@@ -116,9 +117,13 @@
     const $ = (id) => document.getElementById(id);
     const note = (t) => { $("log").textContent = t + "\n" + $("log").textContent; };
 
+    const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+    function validAddress(value) {
+      return typeof value === "string" && ADDRESS_RE.test(value.trim()) ? value.trim() : "";
+    }
     function contractFromQuery() {
       const q = new URLSearchParams(location.search).get("c");
-      return (q && q.startsWith("0x") && q.length === 42) ? q : "";
+      return validAddress(q || "");
     }
 
     let provider, signer, me, gh, selected = WORDS[0];
@@ -161,13 +166,16 @@
       signer = await provider.getSigner();
       me = await signer.getAddress();
       $("me").textContent = me.slice(0, 6) + "…" + me.slice(-4);
-      const a = contractFromQuery() || localStorage.getItem("gh_addr") || $("addr").value.trim();
+      const a = contractFromQuery() || validAddress(localStorage.getItem("gh_addr")) || validAddress($("addr").value);
       if (a) { $("addr").value = a; wire(a); }
     };
 
     $("save").onclick = () => {
-      localStorage.setItem("gh_addr", $("addr").value.trim());
-      wire($("addr").value.trim());
+      const a = validAddress($("addr").value);
+      if (!a) return note("enter a valid 0x contract address (42 characters)");
+      localStorage.setItem("gh_addr", a);
+      $("addr").value = a;
+      wire(a);
     };
 
     function wire(a) {
@@ -234,7 +242,10 @@
       if (!gh) return note("set contract address");
       const raw = localStorage.getItem("gh_secret");
       if (!raw) return note("no local secret — commit on this device");
-      const { word, salt } = JSON.parse(raw);
+      let secret;
+      try { secret = JSON.parse(raw); } catch { return note("saved secret is corrupted — commit again on this device"); }
+      const { word, salt } = secret || {};
+      if (typeof word !== "string" || typeof salt !== "string") return note("saved secret is incomplete — commit again on this device");
       const tx = await gh.reveal(word, salt);
       note("reveal " + tx.hash.slice(0, 12));
       const rc = await tx.wait();

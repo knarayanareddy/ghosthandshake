@@ -48,3 +48,11 @@ One-time activation (repo admin): **Settings → Pages → Source: “GitHub Act
 ## Builder agents
 
 **`START.md` first**, then `HANDOVER.md` → `AGENT_MONAD.md` → `AGENT_UI.md` → `AGENT_BLITZ.md`.
+
+## Checks and security notes
+
+- CI (`.github/workflows/ci.yml`) installs `audit/` from the lockfile, runs `npm audit --audit-level=high` (0 vulnerabilities), and syntax-checks the audit and web scripts.
+- The contract rejects a zero commit hash with `BadCommit`. The already-deployed testnet contract was compiled before this guard; redeploy to use it.
+- The web pages validate contract addresses before use, use `rel="noopener"` on external links, and set `Referrer-Policy` to `no-referrer`.
+- Ethers is loaded from `esm.sh`; pin/vendor it with a Content Security Policy before production use.
+- `audit/` takes ~4 minutes and is slightly flaky on the T11 boundary check because block timing can drift; run it locally with `npm run node` and `npm test`.

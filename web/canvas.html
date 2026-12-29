@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
   <title>AFTERIMAGE — Ghost Handshake</title>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet" />
   <style>
@@ -104,7 +105,12 @@
       }
     }
 
+    function validAddress(value) {
+      return typeof value === "string" && /^0x[0-9a-fA-F]{40}$/.test(value.trim()) ? value.trim() : "";
+    }
     function wire(addr) {
+      addr = validAddress(addr);
+      if (!addr) { document.getElementById("meta").textContent = "enter a valid 0x contract address"; return; }
       const provider = new JsonRpcProvider(RPC);
       gh = new Contract(addr, ABI, provider);
       localStorage.setItem("gh_addr", addr);
@@ -114,12 +120,12 @@
 
     function contractFromQuery() {
       const q = new URLSearchParams(location.search).get("c");
-      return (q && q.startsWith("0x") && q.length === 42) ? q : "";
+      return validAddress(q || "");
     }
-    const saved = contractFromQuery() || localStorage.getItem("gh_addr");
+    const saved = contractFromQuery() || validAddress(localStorage.getItem("gh_addr"));
     const inp = document.getElementById("addr");
     if (saved) { inp.value = saved; wire(saved); }
-    inp.addEventListener("change", () => { if (inp.value.trim()) wire(inp.value.trim()); });
+    inp.addEventListener("change", () => { if (inp.value.trim()) wire(inp.value); });
   </script>
 </body>
 </html>

@@ -53,6 +53,7 @@ contract GhostHandshake {
     error AlreadyCommitted();
     error NoCommit();
     error AlreadyRevealed();
+    error BadCommit();
     error BadReveal();
     error WordRetired();
     error CannotMatchSelf();
@@ -72,6 +73,7 @@ contract GhostHandshake {
     }
 
     function commit(bytes32 commitHash) external {
+        if (commitHash == bytes32(0)) revert BadCommit();
         if (commitments[msg.sender].commitHash != bytes32(0)) revert AlreadyCommitted();
         commitments[msg.sender] = Commitment({
             commitHash: commitHash,
